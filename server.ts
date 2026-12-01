@@ -19,14 +19,14 @@ app.use(express.json());
 const otpStore = new Map<string, { code: string; expiresAt: number }>();
 
 function getSpacemailTransporter() {
-  const host = process.env.SPACEMAIL_SMTP_HOST || 'mail.spacemail.com';
-  const port = parseInt(process.env.SPACEMAIL_SMTP_PORT || '465', 10);
+  const host = (process.env.SPACEMAIL_SMTP_HOST || process.env.SPACESHIP_SMTP_HOST || 'mail.spacemail.com').trim();
+  const port = parseInt(process.env.SPACEMAIL_SMTP_PORT || process.env.SPACESHIP_SMTP_PORT || '465', 10);
   const secure = process.env.SPACEMAIL_SMTP_SECURE !== 'false' && port === 465;
-  const user = process.env.SPACEMAIL_SMTP_USER?.trim();
-  const pass = process.env.SPACEMAIL_SMTP_PASS?.trim();
+  const user = (process.env.SPACEMAIL_SMTP_USER || process.env.SPACESHIP_SMTP_USER)?.trim();
+  const pass = (process.env.SPACEMAIL_SMTP_PASS || process.env.SPACESHIP_SMTP_PASS)?.trim();
 
   if (!user || !pass) {
-    throw new Error('Identifiants Spacemail non configurés. Veuillez renseigner SPACEMAIL_SMTP_USER et SPACEMAIL_SMTP_PASS dans le panneau Secrets de Google AI Studio ou dans le fichier .env.');
+    throw new Error('Identifiants Spacemail non configurés. Veuillez renseigner SPACEMAIL_SMTP_USER et SPACEMAIL_SMTP_PASS dans le fichier .env.');
   }
 
   return nodemailer.createTransport({
@@ -37,6 +37,8 @@ function getSpacemailTransporter() {
       user,
       pass,
     },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
     tls: {
       rejectUnauthorized: true,
     },
@@ -45,14 +47,65 @@ function getSpacemailTransporter() {
 
 // Check SMTP configuration status
 app.get('/api/auth/smtp-status', (_req: Request, res: Response) => {
-  const isConfigured = Boolean(process.env.SPACEMAIL_SMTP_USER && process.env.SPACEMAIL_SMTP_PASS);
+  const user = (process.env.SPACEMAIL_SMTP_USER || process.env.SPACESHIP_SMTP_USER)?.trim();
+  const pass = (process.env.SPACEMAIL_SMTP_PASS || process.env.SPACESHIP_SMTP_PASS)?.trim();
+  const isConfigured = Boolean(user && pass);
   res.json({
     configured: isConfigured,
-    host: process.env.SPACEMAIL_SMTP_HOST || 'mail.spacemail.com',
-    port: process.env.SPACEMAIL_SMTP_PORT || '465',
-    user: process.env.SPACEMAIL_SMTP_USER ? `${process.env.SPACEMAIL_SMTP_USER.slice(0, 3)}***` : null,
+    host: process.env.SPACEMAIL_SMTP_HOST || process.env.SPACESHIP_SMTP_HOST || 'mail.spacemail.com',
+    port: process.env.SPACEMAIL_SMTP_PORT || process.env.SPACESHIP_SMTP_PORT || '465',
+    user: user ? `${user.slice(0, 3)}***` : null,
   });
 });
+
+function buildPosOtpEmailHtml(code: string): string {
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Momël POS — Code de Sécurité</title>
+</head>
+<body style="margin: 0; padding: 32px 16px; background-color: #09090b; color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <div style="max-width: 480px; margin: 0 auto; background-color: #18181b; border: 1px solid #27272a; border-radius: 28px; padding: 36px 28px; box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);">
+    <div style="text-align: center; margin-bottom: 28px;">
+      <div style="display: inline-block; background-color: #dc2626; color: #ffffff; padding: 12px 20px; border-radius: 18px; font-weight: 900; font-size: 18px; letter-spacing: -0.5px; text-transform: uppercase;">
+        MOMËL <span style="color: #fecaca;">POS</span>
+      </div>
+      <p style="font-size: 10px; color: #71717a; font-weight: 800; text-transform: uppercase; letter-spacing: 2.5px; margin: 12px 0 0 0;">
+        Système de Caisse Intelligent
+      </p>
+      <h2 style="color: #ffffff; margin: 16px 0 4px 0; font-size: 20px; font-weight: 800; letter-spacing: -0.3px;">
+        Code de Sécurité
+      </h2>
+      <p style="font-size: 13px; color: #a1a1aa; margin: 0;">
+        Connexion / Inscription sécurisée
+      </p>
+    </div>
+
+    <div style="background-color: #09090b; border: 1px solid #27272a; border-radius: 20px; padding: 24px 16px; text-align: center; margin: 24px 0;">
+      <div style="font-size: 11px; color: #10b981; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px;">
+        Accès Sécurisé
+      </div>
+      <div style="font-size: 38px; font-weight: 900; letter-spacing: 10px; color: #ef4444; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; margin: 6px 0;">
+        ${code}
+      </div>
+    </div>
+
+    <p style="font-size: 12px; color: #71717a; text-align: center; line-height: 1.6; margin: 0;">
+      Ce code est strictement confidentiel et expire dans <strong style="color: #e4e4e7;">10 minutes</strong>.<br />
+      Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email.
+    </p>
+
+    <div style="margin-top: 28px; padding-top: 18px; border-top: 1px solid #27272a; text-align: center;">
+      <span style="font-size: 10px; color: #52525b; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700;">
+        Momël Technology • Spacemail SMTP Sécurisé
+      </span>
+    </div>
+  </div>
+</body>
+</html>`;
+}
 
 // Send verification code via Spacemail
 app.post('/api/auth/send-code', async (req: Request, res: Response) => {
@@ -69,39 +122,15 @@ app.post('/api/auth/send-code', async (req: Request, res: Response) => {
 
   try {
     const transporter = getSpacemailTransporter();
-    const fromAddress = process.env.SPACEMAIL_FROM_EMAIL?.trim() || `"Momël POS" <${process.env.SPACEMAIL_SMTP_USER?.trim()}>`;
+    const rawFrom = (process.env.SPACEMAIL_FROM_EMAIL || process.env.SPACESHIP_SMTP_FROM || process.env.SPACEMAIL_SMTP_USER || process.env.SPACESHIP_SMTP_USER)?.trim();
+    const fromAddress = rawFrom && rawFrom.includes('<') ? rawFrom : `"Momël POS" <${rawFrom}>`;
 
     await transporter.sendMail({
       from: fromAddress,
       to: normalizedEmail,
       subject: `Momël POS - Votre code de sécurité : ${code}`,
       text: `Bonjour,\n\nVotre code de connexion / inscription pour Momël POS est : ${code}\n\nCe code est valide pendant 10 minutes.\n\nCordialement,\nL'équipe Momël POS`,
-      html: `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #09090b; color: #f4f4f5; padding: 32px; border-radius: 24px; max-width: 480px; margin: 0 auto; border: 1px solid #27272a;">
-          <div style="text-align: center; margin-bottom: 24px;">
-            <div style="display: inline-block; background-color: #dc2626; color: #ffffff; padding: 10px 16px; border-radius: 16px; font-weight: 900; letter-spacing: 1px;">
-              MOMËL POS
-            </div>
-            <h2 style="color: #ffffff; margin-top: 16px; font-size: 20px; font-weight: 800;">Code de Sécurité</h2>
-            <p style="font-size: 13px; color: #a1a1aa; margin: 4px 0 0 0;">Connexion / Inscription sécurisée</p>
-          </div>
-          
-          <div style="background-color: #18181b; border: 1px solid #3f3f46; border-radius: 16px; padding: 20px; text-align: center; margin: 24px 0;">
-            <span style="font-size: 36px; font-weight: 900; letter-spacing: 8px; color: #ef4444; font-family: monospace;">${code}</span>
-          </div>
-
-          <p style="font-size: 12px; color: #71717a; text-align: center; line-height: 1.5;">
-            Ce code est strictement confidentiel et expire dans <strong>10 minutes</strong>.<br>
-            Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email.
-          </p>
-
-          <div style="margin-top: 24px; pt: 16px; border-top: 1px solid #27272a; text-align: center;">
-            <span style="font-size: 10px; color: #52525b; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700;">
-              Momël Technology • Spacemail SMTP Sécurisé
-            </span>
-          </div>
-        </div>
-      `,
+      html: buildPosOtpEmailHtml(code),
     });
 
     return res.json({ success: true, message: 'Code envoyé avec succès' });
