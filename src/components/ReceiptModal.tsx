@@ -72,7 +72,7 @@ ${sale.clientName ? `Client (Crédit): ${sale.clientName}` : ''}
         </div>
 
         {/* Thermal Ticket Preview */}
-        <div className="bg-white text-zinc-900 p-5 rounded-2xl font-mono text-xs shadow-xl space-y-3 mb-6 border border-zinc-700">
+        <div className="receipt-print-area bg-white text-zinc-900 p-5 rounded-2xl font-mono text-xs shadow-xl space-y-3 mb-6 border border-zinc-700">
           <div className="text-center border-b border-dashed border-zinc-300 pb-3">
             <h3 className="font-bold text-sm uppercase">{entityProfile.entityName}</h3>
             <p className="text-[10px] text-zinc-600">Établissement & Commerce</p>
