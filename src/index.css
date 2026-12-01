@@ -47,12 +47,21 @@
   40%, 80% { transform: translateX(4px); }
 }
 
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
 .animate-fadeIn {
-  animation: fadeIn 0.2s ease-out forwards;
+  animation: fadeIn 0.25s ease-out forwards;
 }
 
 .animate-shake {
   animation: shake 0.35s ease-in-out;
+}
+
+.animate-float {
+  animation: floatSlow 3.6s ease-in-out infinite;
 }
 
 /* Impression ticket thermique propre (58mm / 80mm) */

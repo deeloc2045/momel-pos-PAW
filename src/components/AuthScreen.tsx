@@ -1,12 +1,30 @@
 import React, { useState } from 'react';
 import { supabase } from '../supabase';
-import { Store, ShieldCheck, Mail, Lock as LockIcon, LogIn, Eye, EyeOff, KeyRound, CheckCircle2 } from 'lucide-react';
+import {
+  ShieldCheck,
+  Mail,
+  Lock as LockIcon,
+  LogIn,
+  Eye,
+  EyeOff,
+  KeyRound,
+  CheckCircle2,
+  ShoppingCart,
+  Store,
+  Smartphone,
+  CreditCard,
+  TrendingUp,
+  WifiOff,
+  ArrowRight,
+  Sparkles,
+} from 'lucide-react';
 
 interface AuthScreenProps {
   onAuthSuccess: () => void;
 }
 
 export function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
+  const [showLogin, setShowLogin] = useState(false);
   const [step, setStep] = useState<'credentials' | 'verify_code'>('credentials');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -168,6 +186,177 @@ export function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
       setErrorMsg("Échec de la connexion Google. Veuillez réessayer.");
     }
   };
+
+  if (!showLogin) {
+    const marketplaceModules = [
+      {
+        icon: ShoppingCart,
+        title: 'Caisse Tactile',
+        desc: 'Encaissement ultra-rapide & tickets thermiques 80mm',
+        badge: 'POS LIVE',
+      },
+      {
+        icon: Store,
+        title: 'Marketplace & Stocks',
+        desc: 'Catalogue multi-secteurs, alertes rupture & marges',
+        badge: 'INVENTAIRE',
+      },
+      {
+        icon: Smartphone,
+        title: 'Wave & Orange Money',
+        desc: 'Paiements mobiles & espèces intégrés en un clic',
+        badge: 'MOBILE MONEY',
+      },
+      {
+        icon: CreditCard,
+        title: 'Crédit Borom & Rapports',
+        desc: 'Suivi des dettes clients & bilan temps réel',
+        badge: 'COMPTABILITÉ',
+      },
+    ];
+
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => setShowLogin(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setShowLogin(true);
+          }
+        }}
+        className="min-h-screen bg-zinc-950 text-white relative overflow-hidden flex flex-col justify-between p-6 md:p-10 cursor-pointer select-none group"
+      >
+        {/* Ambient animated background glows */}
+        <div className="pointer-events-none absolute -top-32 -left-32 w-96 h-96 rounded-full bg-red-600/20 blur-[120px] animate-pulse" />
+        <div className="pointer-events-none absolute -bottom-32 -right-32 w-[28rem] h-[28rem] rounded-full bg-red-600/15 blur-[130px] animate-pulse" />
+
+        {/* Top Bar */}
+        <header className="relative z-10 max-w-6xl w-full mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img
+              src="/logo.jpg"
+              alt="Momël POS"
+              className="w-11 h-11 rounded-2xl object-cover border border-white/15 shadow-lg"
+            />
+            <div>
+              <span className="text-lg font-black tracking-tight uppercase block leading-none">
+                MOMËL <span className="text-red-500">POS</span>
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">
+                Caisse & Marketplace
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 bg-zinc-900/90 border border-zinc-800 px-3.5 py-2 rounded-full">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+            <WifiOff className="w-3.5 h-3.5 text-zinc-400" />
+            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-300">
+              Hors-Ligne & Cloud Ready
+            </span>
+          </div>
+        </header>
+
+        {/* Center Marketplace & POS Showcase */}
+        <main className="relative z-10 max-w-6xl w-full mx-auto my-auto py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-fadeIn">
+          {/* Left Hero */}
+          <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 bg-red-600/15 border border-red-500/30 text-red-400 px-4 py-1.5 rounded-full text-[11px] font-black uppercase tracking-widest">
+              <Sparkles className="w-3.5 h-3.5" />
+              Terminal de Vente & Marketplace
+            </div>
+
+            <div className="flex flex-col lg:flex-row items-center gap-5">
+              <img
+                src="/logo.jpg"
+                alt="Momël POS"
+                className="w-24 h-24 rounded-3xl object-cover shadow-2xl shadow-red-950/50 border border-white/15 animate-float shrink-0"
+              />
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.05]">
+                Votre Caisse <span className="text-red-500">Intelligente</span> & Marketplace
+              </h1>
+            </div>
+
+            <p className="text-zinc-400 text-sm sm:text-base max-w-xl mx-auto lg:mx-0 leading-relaxed">
+              Encaissez vos clients, gérez vos stocks et suivez vos crédits même sans connexion internet. Synchronisation automatique dès le retour en ligne.
+            </p>
+
+            {/* Animated Quick Metrics Strip */}
+            <div className="grid grid-cols-3 gap-3 pt-2 max-w-lg mx-auto lg:mx-0">
+              <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-3.5 text-left">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block">Vitesse</span>
+                <span className="text-lg font-black text-white">1 Clic</span>
+              </div>
+              <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-3.5 text-left">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block">Mode</span>
+                <span className="text-lg font-black text-emerald-400">Hors-Ligne</span>
+              </div>
+              <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-3.5 text-left">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block">Devise</span>
+                <span className="text-lg font-black text-red-400">FCFA</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Animated Marketplace Cards */}
+          <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {marketplaceModules.map((mod, idx) => {
+              const Icon = mod.icon;
+              return (
+                <div
+                  key={mod.title}
+                  style={{ animationDelay: `${idx * 90}ms` }}
+                  className="bg-zinc-900/85 backdrop-blur-md border border-zinc-800 group-hover:border-red-500/40 rounded-3xl p-5 shadow-xl transition-all duration-300 hover:-translate-y-1 text-left space-y-3 animate-fadeIn"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="w-11 h-11 rounded-2xl bg-red-600/15 border border-red-500/30 text-red-400 flex items-center justify-center">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-zinc-950 border border-zinc-800 text-zinc-400">
+                      {mod.badge}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black text-white">{mod.title}</h3>
+                    <p className="text-xs text-zinc-400 mt-1 leading-relaxed">{mod.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Live POS Ticker Card */}
+            <div className="sm:col-span-2 bg-gradient-to-r from-red-600/20 via-zinc-900/90 to-zinc-900/90 border border-red-500/30 rounded-3xl p-4 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-950/60 shrink-0">
+                  <TrendingUp className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-black uppercase tracking-wider text-white">Prêt pour l'ouverture de caisse</p>
+                  <p className="text-[11px] text-zinc-400">Restaurant · Dibiterie · Boutique · Salon · Commerce</p>
+                </div>
+              </div>
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full">
+                ● En ligne
+              </span>
+            </div>
+          </div>
+        </main>
+
+        {/* Bottom Click-Anywhere CTA */}
+        <footer className="relative z-10 max-w-6xl w-full mx-auto flex flex-col items-center gap-3 pt-2">
+          <div className="inline-flex items-center gap-3 bg-red-600 group-hover:bg-red-500 text-white font-black text-xs sm:text-sm uppercase tracking-wider px-7 py-4 rounded-2xl shadow-2xl shadow-red-950/60 transition-all group-hover:scale-[1.03]">
+            <span>Cliquez n'importe où pour vous connecter</span>
+            <ArrowRight className="w-4 h-4 animate-pulse" />
+          </div>
+          <p className="text-[10px] text-zinc-500 uppercase font-black tracking-[0.2em]">
+            Momël POS • Tonss Production • Dakar, Sénégal
+          </p>
+        </footer>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center p-4">
