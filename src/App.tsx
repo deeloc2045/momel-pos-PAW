@@ -1574,7 +1574,7 @@ export default function App() {
 
                 <div className="p-4 bg-zinc-950 rounded-2xl border border-zinc-800 flex justify-between items-center">
                   <div>
-                    <strong className="text-white block text-sm">Sauvegarde Cloud (Firebase)</strong>
+                    <strong className="text-white block text-sm">Sauvegarde Cloud (Supabase)</strong>
                     <span className="text-xs text-zinc-400">Synchronisez vos données locales avec votre base de données Cloud.</span>
                   </div>
                   <button

@@ -645,7 +645,7 @@ export function ManagerDashboard({
               </div>
 
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">ID Boutique / Restaurant (Firestore)</label>
+                <label className="text-xs text-zinc-400 block mb-1">ID Boutique / Restaurant</label>
                 <input
                   type="text"
                   required
@@ -656,7 +656,7 @@ export function ManagerDashboard({
               </div>
 
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Email Firebase Auth</label>
+                <label className="text-xs text-zinc-400 block mb-1">Email de Connexion</label>
                 <input
                   type="email"
                   required

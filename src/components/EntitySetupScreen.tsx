@@ -29,9 +29,9 @@ export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
           <span className="text-xs uppercase font-bold tracking-widest text-red-400 bg-red-950/60 px-3 py-1 rounded-full border border-red-900/50">
             Étape 1 sur 2 - Configuration Initiale
           </span>
-          <h2 className="text-2xl font-black text-white">Profil de l'Entité & Firebase Auth</h2>
+          <h2 className="text-2xl font-black text-white">Profil de l'Entité & Accès Cloud</h2>
           <p className="text-xs text-zinc-400">
-            Configurez le nom de votre établissement et vos identifiants pour cloisonner vos données (Multi-Boutique Firestore).
+            Configurez le nom de votre établissement et vos identifiants pour cloisonner vos données (Multi-Boutique Supabase).
           </p>
         </div>
 
@@ -64,11 +64,11 @@ export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-11 pr-4 py-3 text-sm font-mono text-red-400 focus:outline-none focus:border-red-600"
               />
             </div>
-            <span className="text-[10px] text-zinc-500 mt-1 block">Utilisé pour la structure Firestore: /boutiques/{'{boutiqueId}'}</span>
+            <span className="text-[10px] text-zinc-500 mt-1 block">Utilisé pour identifier votre boutique : {'{boutiqueId}'}</span>
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">Email de Connexion (Firebase Auth)</label>
+            <label className="text-xs font-semibold text-zinc-300 block mb-1">Email de Connexion (Compte Momël)</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-3.5" />
               <input
