@@ -12,6 +12,7 @@ import { CatalogScreen } from './components/CatalogScreen';
 import { CheckoutModal } from './components/CheckoutModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { DesktopInstallBanner } from './components/PWAInstallButton';
 import { AuthScreen } from './components/AuthScreen';
 import { LicenseGate } from './components/LicenseGate';
 import { ManagerPinModal } from './components/ManagerPinModal';
@@ -1336,7 +1337,12 @@ export default function App() {
   }
 
   if (!isAuthenticated) {
-    return <AuthScreen onAuthSuccess={() => setIsAuthenticated(true)} />;
+    return (
+      <>
+        <AuthScreen onAuthSuccess={() => setIsAuthenticated(true)} />
+        <DesktopInstallBanner />
+      </>
+    );
   }
 
   return (
@@ -1700,6 +1706,7 @@ export default function App() {
         )}
 
         <OfflineIndicator />
+        <DesktopInstallBanner />
       </div>
     </LicenseGate>
   );

@@ -79,3 +79,62 @@ export const PWAInstallButton: React.FC = () => {
     </div>
   );
 };
+
+export const DesktopInstallBanner: React.FC = () => {
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const [dismissed, setDismissed] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return new URLSearchParams(window.location.search).get('install') !== '1';
+  });
+
+  if (dismissed || isInstalled) return null;
+
+  return (
+    <div className="fixed bottom-6 right-6 z-[110] max-w-sm w-[calc(100%-3rem)] bg-zinc-900 border border-red-500/40 rounded-3xl p-5 shadow-2xl animate-fadeIn">
+      <button
+        onClick={() => setDismissed(true)}
+        className="absolute top-3.5 right-3.5 text-zinc-500 hover:text-white p-1"
+        aria-label="Fermer"
+      >
+        <X className="w-4 h-4" />
+      </button>
+      <div className="flex items-start gap-3.5">
+        <img
+          src="/logo.jpg"
+          alt="Momël POS"
+          className="w-12 h-12 rounded-2xl object-cover border border-white/10 shrink-0"
+        />
+        <div className="space-y-2 pr-4">
+          <h4 className="text-sm font-black text-white uppercase tracking-tight">
+            Installer sur votre Bureau
+          </h4>
+          {isInstallable ? (
+            <>
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                Installez Momël POS comme application native sur votre bureau (accès rapide et mode hors-ligne).
+              </p>
+              <button
+                onClick={async () => {
+                  const ok = await install();
+                  if (ok) setDismissed(true);
+                }}
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2.5 text-xs font-black text-white shadow-lg transition cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>INSTALLER MAINTENANT</span>
+              </button>
+            </>
+          ) : isIOS ? (
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Dans Safari, touchez <strong>Partager ↑</strong> puis <strong>Sur l'écran d'accueil</strong>.
+            </p>
+          ) : (
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Dans votre navigateur, cliquez sur l'icône <strong>Installer</strong> dans la barre d'adresse (ou <strong>Menu → Installer Momël POS</strong>).
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
