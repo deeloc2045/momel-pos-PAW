@@ -99,7 +99,7 @@ function buildPosOtpEmailHtml(code: string): string {
 
     <div style="margin-top: 28px; padding-top: 18px; border-top: 1px solid #27272a; text-align: center;">
       <span style="font-size: 10px; color: #52525b; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700;">
-        Momël Technology • Spacemail SMTP Sécurisé
+        Momël POS • Tonss Production • Dakar, Sénégal
       </span>
     </div>
   </div>

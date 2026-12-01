@@ -335,7 +335,7 @@ export function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
 
         <div className="pt-4 border-t border-zinc-800/50">
           <p className="text-[10px] text-zinc-600 uppercase font-black tracking-[0.2em] leading-relaxed">
-            Propulsé par Momël Technology • Tonss Production<br />
+            Momël POS • Tonss Production<br />
             © 2026 Dakar, Sénégal • Tous droits réservés
           </p>
         </div>
