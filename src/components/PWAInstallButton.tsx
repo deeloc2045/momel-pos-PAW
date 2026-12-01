@@ -84,15 +84,22 @@ export const DesktopInstallBanner: React.FC = () => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [dismissed, setDismissed] = useState(() => {
     if (typeof window === 'undefined') return true;
-    return new URLSearchParams(window.location.search).get('install') !== '1';
+    const forceShow = new URLSearchParams(window.location.search).get('install') === '1';
+    if (forceShow) return false;
+    return sessionStorage.getItem('momel_install_banner_dismissed') === '1';
   });
 
   if (dismissed || isInstalled) return null;
 
+  const handleDismiss = () => {
+    sessionStorage.setItem('momel_install_banner_dismissed', '1');
+    setDismissed(true);
+  };
+
   return (
     <div className="fixed bottom-6 right-6 z-[110] max-w-sm w-[calc(100%-3rem)] bg-zinc-900 border border-red-500/40 rounded-3xl p-5 shadow-2xl animate-fadeIn">
       <button
-        onClick={() => setDismissed(true)}
+        onClick={handleDismiss}
         className="absolute top-3.5 right-3.5 text-zinc-500 hover:text-white p-1"
         aria-label="Fermer"
       >
@@ -111,17 +118,17 @@ export const DesktopInstallBanner: React.FC = () => {
           {isInstallable ? (
             <>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Installez Momël POS comme application native sur votre bureau (accès rapide et mode hors-ligne).
+                Téléchargez et installez Momël POS sur votre bureau (accès rapide et mode hors-ligne).
               </p>
               <button
                 onClick={async () => {
                   const ok = await install();
-                  if (ok) setDismissed(true);
+                  if (ok) handleDismiss();
                 }}
                 className="w-full flex items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2.5 text-xs font-black text-white shadow-lg transition cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>INSTALLER MAINTENANT</span>
+                <span>TÉLÉCHARGER & INSTALLER</span>
               </button>
             </>
           ) : isIOS ? (
