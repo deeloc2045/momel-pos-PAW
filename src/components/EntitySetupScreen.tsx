@@ -1,20 +1,96 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Store, Mail, Building, Phone, ArrowRight, ShieldCheck } from 'lucide-react';
+import { supabase } from '../supabase';
 
 interface EntitySetupScreenProps {
   onCompleteSetup: (entityName: string, email: string, phone: string, entityId: string) => void;
 }
 
+function slugifyEntityId(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
 export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
-  const [entityName, setEntityName] = useState('Momël Resto Dakar');
-  const [email, setEmail] = useState('manager@momelpos.sn');
-  const [phone, setPhone] = useState('+221 77 123 45 67');
-  const [entityId, setEntityId] = useState('restaurant_momel_dakar');
+  const [entityName, setEntityName] = useState('');
+  const [email, setEmail] = useState(() => localStorage.getItem('momel_auth_user') || '');
+  const [phone, setPhone] = useState('');
+  const [entityId, setEntityId] = useState('');
+  const [entityIdEdited, setEntityIdEdited] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const loadRegistrationProfile = async () => {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const user = sessionData.session?.user;
+        if (!user || !mounted) return;
+
+        const { data: boutique } = await supabase
+          .from('boutiques')
+          .select('nom_boutique, email, telephone')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (!mounted) return;
+
+        const resolvedName =
+          boutique?.nom_boutique ||
+          user.user_metadata?.nom_boutique ||
+          '';
+        const resolvedEmail =
+          boutique?.email ||
+          user.email ||
+          localStorage.getItem('momel_auth_user') ||
+          '';
+        const resolvedPhone =
+          boutique?.telephone ||
+          user.user_metadata?.telephone ||
+          user.phone ||
+          '';
+
+        if (resolvedName) {
+          setEntityName((prev) => prev || resolvedName);
+          const generatedSlug = slugifyEntityId(resolvedName);
+          if (generatedSlug) {
+            setEntityId((prev) => prev || generatedSlug);
+          }
+        }
+        if (resolvedEmail) {
+          setEmail((prev) => prev || resolvedEmail);
+        }
+        if (resolvedPhone) {
+          setPhone((prev) => prev || resolvedPhone);
+        }
+      } catch (err) {
+        console.warn('Impossible de préremplir le profil boutique:', err);
+      }
+    };
+
+    loadRegistrationProfile();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleEntityNameChange = (value: string) => {
+    setEntityName(value);
+    if (!entityIdEdited) {
+      setEntityId(slugifyEntityId(value));
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!entityName || !email) return;
-    onCompleteSetup(entityName, email, phone, entityId || 'boutique_' + Date.now());
+    if (!entityName.trim() || !email.trim()) return;
+    const finalId = entityId.trim() || slugifyEntityId(entityName) || `boutique_${Date.now()}`;
+    onCompleteSetup(entityName.trim(), email.trim(), phone.trim(), finalId);
   };
 
   return (
@@ -29,9 +105,9 @@ export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
           <span className="text-xs uppercase font-bold tracking-widest text-red-400 bg-red-950/60 px-3 py-1 rounded-full border border-red-900/50">
             Étape 1 sur 2 - Configuration Initiale
           </span>
-          <h2 className="text-2xl font-black text-white">Profil de l'Entité & Accès Cloud</h2>
+          <h2 className="text-2xl font-black text-white">Profil de l'Entité</h2>
           <p className="text-xs text-zinc-400">
-            Configurez le nom de votre établissement et vos identifiants pour cloisonner vos données (Multi-Boutique Supabase).
+            Vérifiez ou complétez les informations de votre établissement issues de votre inscription.
           </p>
         </div>
 
@@ -44,7 +120,7 @@ export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
                 type="text"
                 required
                 value={entityName}
-                onChange={(e) => setEntityName(e.target.value)}
+                onChange={(e) => handleEntityNameChange(e.target.value)}
                 placeholder="Ex: Momël Dibiterie Almadies"
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-11 pr-4 py-3 text-sm text-white focus:outline-none focus:border-red-600"
               />
@@ -59,16 +135,18 @@ export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
                 type="text"
                 required
                 value={entityId}
-                onChange={(e) => setEntityId(e.target.value)}
+                onChange={(e) => {
+                  setEntityIdEdited(true);
+                  setEntityId(e.target.value);
+                }}
                 placeholder="Ex: restaurant_almadies"
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-11 pr-4 py-3 text-sm font-mono text-red-400 focus:outline-none focus:border-red-600"
               />
             </div>
-            <span className="text-[10px] text-zinc-500 mt-1 block">Utilisé pour identifier votre boutique : {'{boutiqueId}'}</span>
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">Email de Connexion (Compte Momël)</label>
+            <label className="text-xs font-semibold text-zinc-300 block mb-1">Email de Connexion</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-3.5" />
               <input
