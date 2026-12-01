@@ -6,6 +6,9 @@ interface LicenseGateProps {
   children: React.ReactNode;
 }
 
+const SUPER_ADMIN_EMAIL = 'deeloc2045@gmail.com';
+const SUPER_ADMIN_UID = '2d44778c-0d4f-47c3-966b-1d19b236b117';
+
 export function LicenseGate({ children }: LicenseGateProps) {
   const [status, setStatus] = useState<'loading' | 'authorized' | 'unauthorized' | 'expired'>('loading');
   const [userIdentifier, setUserIdentifier] = useState<string | null>(null);
@@ -14,8 +17,8 @@ export function LicenseGate({ children }: LicenseGateProps) {
     setStatus('loading');
     const normalizedEmail = identifier.toLowerCase().trim();
 
-    // Developer / Administrator instant authorization
-    if (normalizedEmail === 'deeloc2045@gmail.com') {
+    // Developer / Super Administrator instant authorization
+    if (normalizedEmail === SUPER_ADMIN_EMAIL) {
       localStorage.setItem('momel_license_status', 'authorized');
       setStatus('authorized');
       return;
@@ -27,6 +30,12 @@ export function LicenseGate({ children }: LicenseGateProps) {
 
       const { data: sessionData } = await supabase.auth.getSession();
       const user = sessionData.session?.user;
+
+      if (user && (user.id === SUPER_ADMIN_UID || user.email?.toLowerCase().trim() === SUPER_ADMIN_EMAIL)) {
+        localStorage.setItem('momel_license_status', 'authorized');
+        setStatus('authorized');
+        return;
+      }
 
       if (user) {
         const { data: boutique, error } = await supabase

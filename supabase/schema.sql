@@ -17,7 +17,11 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT coalesce((auth.jwt() ->> 'email') = 'deeloc2045@gmail.com', false);
+  SELECT coalesce(
+    auth.uid() = '2d44778c-0d4f-47c3-966b-1d19b236b117'::uuid
+    OR (auth.jwt() ->> 'email') = 'deeloc2045@gmail.com',
+    false
+  );
 $$;
 
 -- ----------------------------------------------------------------------------
