@@ -1,0 +1,6 @@
+{
+  "name": "Momël POS - Caisse & Vente",
+  "description": "Application de point de vente et gestion de caisse pour commerces et restaurants au Sénégal (FCFA, Mobile Money, Crédit Borom)",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
