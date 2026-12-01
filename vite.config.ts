@@ -11,7 +11,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg'],
+        includeAssets: ['logo.jpg', 'icon.svg'],
         workbox: {
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],
@@ -29,9 +29,9 @@ export default defineConfig(() => {
           scope: '/',
           icons: [
             {
-              src: '/icon.svg',
-              sizes: '192x192 512x512',
-              type: 'image/svg+xml',
+              src: '/logo.jpg',
+              sizes: '512x512',
+              type: 'image/jpeg',
               purpose: 'any',
             },
             {

@@ -16,9 +16,11 @@ export function Navbar({ activeTab, setActiveTab, cartCount, totalCreditDue, isW
     <header className="bg-zinc-950 border-b border-zinc-800 sticky top-0 z-40 select-none shadow-xl">
       <div className="max-w-[1600px] mx-auto px-4 py-2.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="bg-red-600 text-white p-2.5 rounded-xl shadow-lg shadow-red-950 flex items-center justify-center font-black">
-            <Store className="w-6 h-6" />
-          </div>
+          <img
+            src="/logo.jpg"
+            alt="Momël POS"
+            className="w-10 h-10 rounded-xl object-cover shadow-lg border border-white/10 shrink-0"
+          />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-black tracking-tight text-white">MOMËL <span className="text-red-500">POS</span></h1>

@@ -99,9 +99,11 @@ export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
         <div className="absolute -top-12 -right-12 w-36 h-36 bg-red-600/20 rounded-full blur-2xl pointer-events-none" />
 
         <div className="text-center space-y-2">
-          <div className="w-16 h-16 bg-red-600/20 border border-red-500/40 text-red-500 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
-            <Store className="w-8 h-8" />
-          </div>
+          <img
+            src="/logo.jpg"
+            alt="Momël POS"
+            className="w-20 h-20 rounded-2xl object-cover mx-auto mb-3 shadow-xl border border-white/10"
+          />
           <span className="text-xs uppercase font-bold tracking-widest text-red-400 bg-red-950/60 px-3 py-1 rounded-full border border-red-900/50">
             Étape 1 sur 2 - Configuration Initiale
           </span>

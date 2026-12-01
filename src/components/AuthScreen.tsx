@@ -185,9 +185,11 @@ export function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
     <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center p-4">
       <div className="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-[2.5rem] p-8 shadow-2xl text-center space-y-6 animate-fadeIn">
         <div className="flex flex-col items-center space-y-3">
-          <div className="bg-red-600 text-white p-4 rounded-3xl shadow-xl shadow-red-950/50 flex items-center justify-center">
-            <Store className="w-10 h-10" />
-          </div>
+          <img
+            src="/logo.jpg"
+            alt="Momël POS"
+            className="w-20 h-20 rounded-3xl object-cover shadow-xl border border-white/10"
+          />
           <div>
             <h1 className="text-2xl font-black text-white tracking-tighter uppercase">MOMËL <span className="text-red-500">POS</span></h1>
             <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.2em] mt-1">Système de Caisse Intelligent</p>
