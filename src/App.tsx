@@ -362,8 +362,22 @@ export default function App() {
 
   // One-time cleanup of legacy demo records cached in localStorage
   useState(() => {
-    if (!localStorage.getItem('momel_clean_defaults_v1')) {
+    if (!localStorage.getItem('momel_clean_defaults_v2')) {
       try {
+        const legacyDemoProductIds = new Set([
+          'r1', 'r2', 'r3', 'r4', 'r5',
+          'b1', 'b2', 'b3', 'b4',
+          's1', 's2', 's3',
+          'a1', 'a2', 'a3',
+        ]);
+        const rawProducts = localStorage.getItem('momel_products');
+        if (rawProducts) {
+          const parsed = JSON.parse(rawProducts);
+          if (Array.isArray(parsed)) {
+            const filtered = parsed.filter((p: Product) => !legacyDemoProductIds.has(p.id));
+            localStorage.setItem('momel_products', JSON.stringify(filtered));
+          }
+        }
         const rawSales = localStorage.getItem('momel_sales');
         if (rawSales) {
           const parsed = JSON.parse(rawSales);
@@ -392,10 +406,18 @@ export default function App() {
             localStorage.setItem('momel_staff_sessions', JSON.stringify(filtered));
           }
         }
+        const rawDeliveries = localStorage.getItem('momel_delivery_orders');
+        if (rawDeliveries) {
+          const parsed = JSON.parse(rawDeliveries);
+          if (Array.isArray(parsed)) {
+            const filtered = parsed.filter((d: DeliveryOrder) => d.id !== 'del_1' && d.id !== 'del_2');
+            localStorage.setItem('momel_delivery_orders', JSON.stringify(filtered));
+          }
+        }
       } catch {
         // Ignore malformed storage
       }
-      localStorage.setItem('momel_clean_defaults_v1', '1');
+      localStorage.setItem('momel_clean_defaults_v2', '1');
     }
   });
 
@@ -502,50 +524,7 @@ export default function App() {
 
   const [deliveryOrders, setDeliveryOrders] = useState<DeliveryOrder[]>(() => {
     const saved = localStorage.getItem('momel_delivery_orders');
-    return saved ? JSON.parse(saved) : [
-      {
-        id: 'del_1',
-        platform: 'ubereats',
-        clientName: 'Mamadou Diallo',
-        clientPhone: '+221 77 123 45 67',
-        clientAddress: 'Point E Rue A',
-        dietaryNotes: 'Sans piment, bien chaud',
-        items: [
-          {
-            productId: 'r1',
-            productName: 'Thiéboudienne Rouge (Poisson)',
-            quantity: 1,
-            unitPrice: 2000,
-            totalPrice: 2000,
-            unitCost: 1200
-          }
-        ],
-        totalAmount: 2000,
-        status: 'nouvelle',
-        date: new Date().toISOString()
-      },
-      {
-        id: 'del_2',
-        platform: 'glovo',
-        clientName: 'Sophie Sarr',
-        clientPhone: '+221 70 987 65 43',
-        clientAddress: 'Fann Résidence',
-        dietaryNotes: 'Livrer à l\'interphone 4B',
-        items: [
-          {
-            productId: 'r3',
-            productName: 'Burger Poulet Coustillant',
-            quantity: 2,
-            unitPrice: 2500,
-            totalPrice: 5000,
-            unitCost: 1400
-          }
-        ],
-        totalAmount: 5000,
-        status: 'en_preparation',
-        date: new Date(Date.now() - 1800000).toISOString()
-      }
-    ];
+    return saved ? JSON.parse(saved) : [];
   });
 
   useEffect(() => {
