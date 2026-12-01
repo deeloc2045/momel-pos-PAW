@@ -13,7 +13,7 @@ interface SectorLandingProps {
 export function SectorLanding({ onSelectSectorAndStaff, onOpenManager, onLogout, staffPinsMap = {}, knownStaffList = [] }: SectorLandingProps) {
   const [activeSectorModal, setActiveSectorModal] = useState<BusinessSector | null>(null);
   const [selectedRole, setSelectedRole] = useState<StaffRole>('caissiere');
-  const [staffName, setStaffName] = useState('Fatou Caisse');
+  const [staffName, setStaffName] = useState('');
 
   const isNameRegistered = (name: string) => {
     if (!name.trim()) return false;
@@ -76,7 +76,7 @@ export function SectorLanding({ onSelectSectorAndStaff, onOpenManager, onLogout,
           onClick={() => {
             setActiveSectorModal('restaurant');
             setSelectedRole('caissiere');
-            setStaffName('Fatou Caisse');
+            setStaffName('');
           }}
           className="bg-zinc-900/90 hover:bg-zinc-850 border border-zinc-800 hover:border-red-600 p-6 rounded-3xl text-left flex items-center gap-5 transition-all duration-300 shadow-2xl group active:scale-98"
         >
@@ -95,7 +95,7 @@ export function SectorLanding({ onSelectSectorAndStaff, onOpenManager, onLogout,
           onClick={() => {
             setActiveSectorModal('boutique');
             setSelectedRole('caissiere');
-            setStaffName('Aminata Caisse');
+            setStaffName('');
           }}
           className="bg-zinc-900/90 hover:bg-zinc-850 border border-zinc-800 hover:border-red-600 p-6 rounded-3xl text-left flex items-center gap-5 transition-all duration-300 shadow-2xl group active:scale-98"
         >
@@ -114,7 +114,7 @@ export function SectorLanding({ onSelectSectorAndStaff, onOpenManager, onLogout,
           onClick={() => {
             setActiveSectorModal('salon');
             setSelectedRole('caissiere');
-            setStaffName('Khadija Caisse');
+            setStaffName('');
           }}
           className="bg-zinc-900/90 hover:bg-zinc-850 border border-zinc-800 hover:border-red-600 p-6 rounded-3xl text-left flex items-center gap-5 transition-all duration-300 shadow-2xl group active:scale-98"
         >
@@ -133,7 +133,7 @@ export function SectorLanding({ onSelectSectorAndStaff, onOpenManager, onLogout,
           onClick={() => {
             setActiveSectorModal('autre');
             setSelectedRole('caissiere');
-            setStaffName('Responsable Caisse');
+            setStaffName('');
           }}
           className="bg-zinc-900/90 hover:bg-zinc-850 border border-zinc-800 hover:border-red-600 p-6 rounded-3xl text-left flex items-center gap-5 transition-all duration-300 shadow-2xl group active:scale-98"
         >
@@ -177,9 +177,6 @@ export function SectorLanding({ onSelectSectorAndStaff, onOpenManager, onLogout,
                 type="button"
                 onClick={() => {
                   setSelectedRole('caissiere');
-                  if (staffName === 'Sokhna Serveuse' || !staffName.trim()) {
-                    setStaffName('Fatou Caisse');
-                  }
                 }}
                 className={`p-4 rounded-2xl border flex flex-col items-center gap-2 font-bold text-xs transition cursor-pointer ${
                   selectedRole === 'caissiere'
@@ -196,9 +193,6 @@ export function SectorLanding({ onSelectSectorAndStaff, onOpenManager, onLogout,
                   type="button"
                   onClick={() => {
                     setSelectedRole('serveuse');
-                    if (staffName === 'Fatou Caisse' || !staffName.trim()) {
-                      setStaffName('Sokhna Serveuse');
-                    }
                   }}
                   className={`p-4 rounded-2xl border flex flex-col items-center gap-2 font-bold text-xs transition cursor-pointer ${
                     selectedRole === 'serveuse'
@@ -236,7 +230,7 @@ export function SectorLanding({ onSelectSectorAndStaff, onOpenManager, onLogout,
                 type="text"
                 value={staffName}
                 onChange={(e) => setStaffName(e.target.value)}
-                placeholder="Ex: Fatou Caisse / Sokhna Serveuse"
+                placeholder="Ex: Prénom / Caissier(ère)"
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-600"
               />
               {knownStaffList && knownStaffList.length > 0 && (

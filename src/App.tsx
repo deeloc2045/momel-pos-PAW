@@ -360,6 +360,45 @@ export default function App() {
     };
   }, [currentSessionId, isAuthenticated, currentBoutiqueId, appState]);
 
+  // One-time cleanup of legacy demo records cached in localStorage
+  useState(() => {
+    if (!localStorage.getItem('momel_clean_defaults_v1')) {
+      try {
+        const rawSales = localStorage.getItem('momel_sales');
+        if (rawSales) {
+          const parsed = JSON.parse(rawSales);
+          if (Array.isArray(parsed)) {
+            const filtered = parsed.filter((s: Sale) => s.id !== 's_rest_1' && s.id !== 's_bout_1');
+            localStorage.setItem('momel_sales', JSON.stringify(filtered));
+          }
+        }
+        const rawClients = localStorage.getItem('momel_clients');
+        if (rawClients) {
+          const parsed = JSON.parse(rawClients);
+          if (Array.isArray(parsed)) {
+            const filtered = parsed.filter(
+              (c: ClientCredit) =>
+                !(c.id === 'c1' && c.name === 'Modou Fall (Voisin)') &&
+                !(c.id === 'c2' && c.name === 'Awa Ndiaye')
+            );
+            localStorage.setItem('momel_clients', JSON.stringify(filtered));
+          }
+        }
+        const rawSessions = localStorage.getItem('momel_staff_sessions');
+        if (rawSessions) {
+          const parsed = JSON.parse(rawSessions);
+          if (Array.isArray(parsed)) {
+            const filtered = parsed.filter((s: StaffSession) => s.id !== 'sess_init_1');
+            localStorage.setItem('momel_staff_sessions', JSON.stringify(filtered));
+          }
+        }
+      } catch {
+        // Ignore malformed storage
+      }
+      localStorage.setItem('momel_clean_defaults_v1', '1');
+    }
+  });
+
   // Load from localStorage or defaults
   const [products, setProducts] = useState<Product[]>(() => {
     const saved = localStorage.getItem('momel_products');
@@ -390,18 +429,7 @@ export default function App() {
 
   const [staffSessions, setStaffSessions] = useState<StaffSession[]>(() => {
     const saved = localStorage.getItem('momel_staff_sessions');
-    return saved ? JSON.parse(saved) : [
-      {
-        id: 'sess_init_1',
-        staffName: 'Fatou Caisse',
-        staffRole: 'caissiere',
-        sector: 'restaurant',
-        connectionDay: new Date().toLocaleDateString('fr-FR'),
-        startTime: new Date(Date.now() - 3600000 * 4).toISOString(),
-        endTime: new Date(Date.now() - 3600000 * 1).toISOString(),
-        active: false
-      }
-    ];
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [hardwareConfig, setHardwareConfig] = useState(() => {
@@ -414,7 +442,7 @@ export default function App() {
   });
 
   const [merchantNumber, setMerchantNumber] = useState(() => {
-    return localStorage.getItem('momel_merchant_number') || localStorage.getItem('momel_wave_number') || '+221 77 456 78 90';
+    return localStorage.getItem('momel_merchant_number') || localStorage.getItem('momel_wave_number') || '';
   });
 
   const [waveWebhookConfig, setWaveWebhookConfig] = useState(() => {
