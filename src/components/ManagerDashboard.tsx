@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, ShieldAlert, Users, Printer, Store, Clock, Settings, Check, Package, Percent, Download, FileText, AlertTriangle, Plus, TrendingUp, Lock } from 'lucide-react';
+import { ArrowLeft, ShieldAlert, Users, Printer, Store, Clock, Settings, Check, Package, Percent, Download, FileText, AlertTriangle, Plus, Minus, TrendingUp, Lock, X } from 'lucide-react';
 import { Sale, ClientCredit, BusinessSector, StaffSession, Product } from '../types';
 import { formatFCFA, formatDate } from '../utils/format';
 
@@ -36,6 +36,8 @@ export function ManagerDashboard({
 }: ManagerDashboardProps) {
   const [selectedSectorFilter, setSelectedSectorFilter] = useState<BusinessSector | 'all'>(activeSector || 'all');
   const [showConfigModal, setShowConfigModal] = useState(false);
+  const [editingStockProduct, setEditingStockProduct] = useState<Product | null>(null);
+  const [stockInputValue, setStockInputValue] = useState('');
   const [name, setName] = useState(entityProfile.entityName);
   const [idBoutique, setIdBoutique] = useState(entityProfile.entityId);
   const [email, setEmail] = useState(entityProfile.email);
@@ -538,15 +540,10 @@ export function ManagerDashboard({
 
                     <button
                       onClick={() => {
-                        const newStock = prompt(`Modifier le stock pour "${p.name}" :`, p.stock.toString());
-                        if (newStock !== null) {
-                          const parsed = parseInt(newStock);
-                          if (!isNaN(parsed)) {
-                            onUpdateProduct({ ...p, stock: Math.max(0, parsed) });
-                          }
-                        }
+                        setEditingStockProduct(p);
+                        setStockInputValue(p.stock.toString());
                       }}
-                      className="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold px-3 py-1.5 rounded-xl text-xs transition"
+                      className="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer"
                     >
                       Ajuster Stock
                     </button>
@@ -701,6 +698,107 @@ export function ManagerDashboard({
                 <button
                   type="submit"
                   className="flex-1 bg-red-600 hover:bg-red-700 text-white font-black py-3 rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-1.5"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>Enregistrer</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Stock Adjustment Modal */}
+      {editingStockProduct && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-5 relative">
+            <button
+              type="button"
+              onClick={() => setEditingStockProduct(null)}
+              className="absolute top-4 right-4 text-zinc-500 hover:text-white p-1.5 rounded-xl hover:bg-zinc-800 transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-3 pr-6">
+              <div className="w-11 h-11 rounded-2xl bg-red-600/15 border border-red-500/30 text-red-400 flex items-center justify-center shrink-0">
+                <Package className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-black text-white">Ajuster le Stock</h3>
+                <p className="text-xs text-zinc-400 truncate max-w-[220px]">{editingStockProduct.name}</p>
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const parsed = parseInt(stockInputValue, 10);
+                if (!isNaN(parsed)) {
+                  onUpdateProduct({ ...editingStockProduct, stock: Math.max(0, parsed) });
+                }
+                setEditingStockProduct(null);
+              }}
+              className="space-y-4"
+            >
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = parseInt(stockInputValue, 10) || 0;
+                    setStockInputValue(String(Math.max(0, current - 1)));
+                  }}
+                  className="w-12 h-12 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-red-600 text-white flex items-center justify-center transition cursor-pointer"
+                >
+                  <Minus className="w-4 h-4" />
+                </button>
+                <input
+                  type="number"
+                  min={0}
+                  autoFocus
+                  value={stockInputValue}
+                  onChange={(e) => setStockInputValue(e.target.value)}
+                  className="flex-1 bg-zinc-950 border border-zinc-800 rounded-2xl px-4 py-3 text-center text-xl font-black text-white focus:outline-none focus:border-red-600"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = parseInt(stockInputValue, 10) || 0;
+                    setStockInputValue(String(current + 1));
+                  }}
+                  className="w-12 h-12 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-emerald-500 text-white flex items-center justify-center transition cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex gap-2">
+                {[5, 10, 25, 50].map((delta) => (
+                  <button
+                    key={delta}
+                    type="button"
+                    onClick={() => {
+                      const current = parseInt(stockInputValue, 10) || 0;
+                      setStockInputValue(String(current + delta));
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-zinc-600 text-[11px] font-bold text-zinc-300 transition cursor-pointer"
+                  >
+                    +{delta}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setEditingStockProduct(null)}
+                  className="flex-1 bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 rounded-xl text-xs transition cursor-pointer"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white font-black py-3 rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>Enregistrer</span>
