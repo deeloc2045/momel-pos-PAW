@@ -53,7 +53,7 @@ export function LicenseGate({ children }: LicenseGateProps) {
           const dateExpiration = boutique.date_expiration ? new Date(boutique.date_expiration) : null;
           const now = new Date();
 
-          if (statut === 'actif' && (!dateExpiration || dateExpiration > now)) {
+          if ((statut === 'actif' || statut === 'active') && (!dateExpiration || dateExpiration > now)) {
             isAuthorized = true;
           } else if (statut === 'essai' || statut === 'decouverte') {
             if (dateExpiration && dateExpiration > now) {

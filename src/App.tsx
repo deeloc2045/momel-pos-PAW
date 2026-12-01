@@ -63,23 +63,78 @@ export default function App() {
     return localStorage.getItem('momel_auth_user')?.toLowerCase().trim() || null;
   });
 
-  // Automatic Background Batch Sync
+  // Automatic Background Batch & Full Offline Sync when Online
   useEffect(() => {
-    if (isOnline && syncQueue.length > 0 && isAuthenticated && currentBoutiqueId) {
-      const processQueue = async () => {
-        try {
+    const hasPendingFullSync = localStorage.getItem('momel_pending_full_sync') === '1';
+    if (!isOnline || !isAuthenticated || !currentBoutiqueId) return;
+    if (syncQueue.length === 0 && !hasPendingFullSync) return;
+
+    const processAllOfflineSync = async () => {
+      window.dispatchEvent(new CustomEvent('momel-sync-status', { detail: { status: 'syncing' } }));
+      try {
+        if (syncQueue.length > 0) {
           const itemsToSync = syncQueue.slice(0, 400);
           const rows = itemsToSync.map((sale) => mapSaleToRow(sale, currentBoutiqueId));
           const { error } = await supabase.from('ventes').upsert(rows, { onConflict: 'boutique_id,id' });
           if (error) throw error;
           setSyncQueue((prev) => prev.filter((s) => !itemsToSync.find((its) => its.id === s.id)));
-        } catch (e) {
-          console.error('Queue sync error:', e);
         }
-      };
-      const timer = setTimeout(processQueue, 2000);
-      return () => clearTimeout(timer);
-    }
+
+        if (localStorage.getItem('momel_pending_full_sync') === '1') {
+          const syncTasks: PromiseLike<any>[] = [];
+
+          if (products.length > 0) {
+            syncTasks.push(
+              supabase
+                .from('produits')
+                .upsert(products.map((p) => mapProductToRow(p, currentBoutiqueId)), { onConflict: 'boutique_id,id' })
+            );
+          }
+          if (clients.length > 0) {
+            syncTasks.push(
+              supabase
+                .from('clients_credit')
+                .upsert(clients.map((c) => mapClientToRow(c, currentBoutiqueId)), { onConflict: 'boutique_id,id' })
+            );
+          }
+          if (sales.length > 0) {
+            syncTasks.push(
+              supabase
+                .from('ventes')
+                .upsert(sales.map((s) => mapSaleToRow(s, currentBoutiqueId)), { onConflict: 'boutique_id,id' })
+            );
+          }
+          if (pendingOrders.length > 0) {
+            syncTasks.push(
+              supabase
+                .from('commandes_attente')
+                .upsert(pendingOrders.map((o) => mapPendingOrderToRow(o, currentBoutiqueId)), { onConflict: 'boutique_id,id' })
+            );
+          }
+          if (staffSessions.length > 0) {
+            syncTasks.push(
+              supabase
+                .from('sessions_staff')
+                .upsert(staffSessions.map((s) => mapSessionToRow(s, currentBoutiqueId)), { onConflict: 'boutique_id,id' })
+            );
+          }
+
+          const results = await Promise.all(syncTasks);
+          const failed = results.find((r) => r?.error);
+          if (failed?.error) throw failed.error;
+
+          localStorage.removeItem('momel_pending_full_sync');
+        }
+
+        window.dispatchEvent(new CustomEvent('momel-sync-status', { detail: { status: 'synced' } }));
+      } catch (e) {
+        console.error('Auto-sync error:', e);
+        window.dispatchEvent(new CustomEvent('momel-sync-status', { detail: { status: 'idle' } }));
+      }
+    };
+
+    const timer = setTimeout(processAllOfflineSync, 1200);
+    return () => clearTimeout(timer);
   }, [isOnline, syncQueue.length, isAuthenticated, currentBoutiqueId]);
 
   useEffect(() => {
@@ -561,23 +616,28 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem('momel_products', JSON.stringify(products));
-  }, [products]);
+    if (!isOnline) localStorage.setItem('momel_pending_full_sync', '1');
+  }, [products, isOnline]);
 
   useEffect(() => {
     localStorage.setItem('momel_clients', JSON.stringify(clients));
-  }, [clients]);
+    if (!isOnline) localStorage.setItem('momel_pending_full_sync', '1');
+  }, [clients, isOnline]);
 
   useEffect(() => {
     localStorage.setItem('momel_sales', JSON.stringify(sales));
-  }, [sales]);
+    if (!isOnline) localStorage.setItem('momel_pending_full_sync', '1');
+  }, [sales, isOnline]);
 
   useEffect(() => {
     localStorage.setItem('momel_pending_orders', JSON.stringify(pendingOrders));
-  }, [pendingOrders]);
+    if (!isOnline) localStorage.setItem('momel_pending_full_sync', '1');
+  }, [pendingOrders, isOnline]);
 
   useEffect(() => {
     localStorage.setItem('momel_staff_sessions', JSON.stringify(staffSessions));
-  }, [staffSessions]);
+    if (!isOnline) localStorage.setItem('momel_pending_full_sync', '1');
+  }, [staffSessions, isOnline]);
 
   const handleCompleteSetup = (entityName: string, email: string, phone: string, entityId: string) => {
     const profile = { entityName, email, phone, entityId };
