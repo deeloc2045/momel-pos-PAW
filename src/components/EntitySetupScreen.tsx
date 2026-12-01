@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Store, Mail, Building, Phone, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Mail, Building, ArrowRight, ShieldCheck } from 'lucide-react';
 import { supabase } from '../supabase';
 
 interface EntitySetupScreenProps {
@@ -19,7 +19,6 @@ function slugifyEntityId(name: string): string {
 export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
   const [entityName, setEntityName] = useState('');
   const [email, setEmail] = useState(() => localStorage.getItem('momel_auth_user') || '');
-  const [phone, setPhone] = useState('');
   const [entityId, setEntityId] = useState('');
   const [entityIdEdited, setEntityIdEdited] = useState(false);
 
@@ -34,7 +33,7 @@ export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
 
         const { data: boutique } = await supabase
           .from('boutiques')
-          .select('nom_boutique, email, telephone')
+          .select('nom_boutique, email')
           .eq('id', user.id)
           .maybeSingle();
 
@@ -49,11 +48,6 @@ export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
           user.email ||
           localStorage.getItem('momel_auth_user') ||
           '';
-        const resolvedPhone =
-          boutique?.telephone ||
-          user.user_metadata?.telephone ||
-          user.phone ||
-          '';
 
         if (resolvedName) {
           setEntityName((prev) => prev || resolvedName);
@@ -64,9 +58,6 @@ export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
         }
         if (resolvedEmail) {
           setEmail((prev) => prev || resolvedEmail);
-        }
-        if (resolvedPhone) {
-          setPhone((prev) => prev || resolvedPhone);
         }
       } catch (err) {
         console.warn('Impossible de préremplir le profil boutique:', err);
@@ -90,7 +81,7 @@ export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
     e.preventDefault();
     if (!entityName.trim() || !email.trim()) return;
     const finalId = entityId.trim() || slugifyEntityId(entityName) || `boutique_${Date.now()}`;
-    onCompleteSetup(entityName.trim(), email.trim(), phone.trim(), finalId);
+    onCompleteSetup(entityName.trim(), email.trim(), '', finalId);
   };
 
   return (
@@ -157,20 +148,6 @@ export function EntitySetupScreen({ onCompleteSetup }: EntitySetupScreenProps) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="manager@etablissement.sn"
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-11 pr-4 py-3 text-sm text-white focus:outline-none focus:border-red-600"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1">Téléphone Professionnel</label>
-            <div className="relative">
-              <Phone className="w-4 h-4 text-zinc-400 absolute left-3.5 top-3.5" />
-              <input
-                type="text"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+221 77..."
                 className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-11 pr-4 py-3 text-sm text-white focus:outline-none focus:border-red-600"
               />
             </div>

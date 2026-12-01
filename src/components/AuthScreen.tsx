@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../supabase';
-import { Store, ShieldCheck, Mail, Phone, Lock as LockIcon, LogIn, Eye, EyeOff, KeyRound, CheckCircle2 } from 'lucide-react';
+import { Store, ShieldCheck, Mail, Lock as LockIcon, LogIn, Eye, EyeOff, KeyRound, CheckCircle2 } from 'lucide-react';
 
 interface AuthScreenProps {
   onAuthSuccess: () => void;
@@ -8,9 +8,7 @@ interface AuthScreenProps {
 
 export function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
   const [step, setStep] = useState<'credentials' | 'verify_code'>('credentials');
-  const [authMode, setAuthMode] = useState<'email' | 'phone'>('email');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [otpCode, setOtpCode] = useState('');
@@ -21,14 +19,9 @@ export function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
-    const cleanPhone = phone.trim();
 
-    if (authMode === 'email' && (!cleanEmail || !cleanEmail.includes('@'))) {
+    if (!cleanEmail || !cleanEmail.includes('@')) {
       setErrorMsg("Veuillez saisir une adresse email valide.");
-      return;
-    }
-    if (authMode === 'phone' && (!cleanPhone || cleanPhone.length < 8)) {
-      setErrorMsg("Veuillez saisir un numéro de téléphone valide (ex: +221771234567).");
       return;
     }
     if (!password) {
@@ -42,12 +35,10 @@ export function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
 
     try {
       // 1. Authenticate credentials with Supabase Auth
-      const signInPayload =
-        authMode === 'email'
-          ? { email: cleanEmail, password }
-          : { phone: cleanPhone, password };
-
-      const { data: authData, error: signInError } = await supabase.auth.signInWithPassword(signInPayload);
+      const { data: authData, error: signInError } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
 
       if (signInError) {
         if (signInError.message.toLowerCase().includes('invalid login credentials')) {
@@ -56,30 +47,27 @@ export function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
         throw signInError;
       }
 
-      const identifier = authData.user?.email || cleanEmail || cleanPhone;
+      const identifier = authData.user?.email || cleanEmail;
       localStorage.setItem('momel_auth_user', identifier);
 
-      // 2. Optional 2FA code via Spacemail SMTP if email mode and SMTP is configured
-      if (authMode === 'email') {
-        try {
-          const statusRes = await fetch('/api/auth/smtp-status');
-          const statusJson = await statusRes.json();
-          if (statusJson?.configured) {
-            const res = await fetch('/api/auth/send-code', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: cleanEmail }),
-            });
-            const data = await res.json();
-            if (res.ok) {
-              setStep('verify_code');
-              setSuccessMsg(`Un code de validation à 6 chiffres a été envoyé par Spacemail à ${cleanEmail}.`);
-              return;
-            }
+      // 2. Optional 2FA code via Spacemail SMTP if SMTP is configured
+      try {
+        const statusRes = await fetch('/api/auth/smtp-status');
+        const statusJson = await statusRes.json();
+        if (statusJson?.configured) {
+          const res = await fetch('/api/auth/send-code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: cleanEmail }),
+          });
+          if (res.ok) {
+            setStep('verify_code');
+            setSuccessMsg(`Un code de validation à 6 chiffres a été envoyé par Spacemail à ${cleanEmail}.`);
+            return;
           }
-        } catch {
-          // If SMTP endpoint is unavailable in static deployment, proceed with Supabase Auth session
         }
+      } catch {
+        // If SMTP endpoint is unavailable in static deployment, proceed with Supabase Auth session
       }
 
       setSuccessMsg("Connexion réussie ! Chargement de votre caisse...");
@@ -222,54 +210,17 @@ export function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
 
           {step === 'credentials' ? (
             <form onSubmit={handleEmailAuth} className="space-y-3">
-              <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-950 border border-zinc-800 rounded-2xl">
-                <button
-                  type="button"
-                  onClick={() => { setAuthMode('email'); setErrorMsg(null); }}
-                  className={`py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    authMode === 'email' ? 'bg-red-600 text-white shadow' : 'text-zinc-500 hover:text-zinc-300'
-                  }`}
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  Email
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setAuthMode('phone'); setErrorMsg(null); }}
-                  className={`py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    authMode === 'phone' ? 'bg-red-600 text-white shadow' : 'text-zinc-500 hover:text-zinc-300'
-                  }`}
-                >
-                  <Phone className="w-3.5 h-3.5" />
-                  Téléphone
-                </button>
+              <div className="relative group">
+                <Mail className="w-4 h-4 text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2 group-focus-within:text-red-500 transition-colors" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Adresse Email"
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600/20 transition-all"
+                />
               </div>
-
-              {authMode === 'email' ? (
-                <div className="relative group">
-                  <Mail className="w-4 h-4 text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2 group-focus-within:text-red-500 transition-colors" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Adresse Email"
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600/20 transition-all"
-                  />
-                </div>
-              ) : (
-                <div className="relative group">
-                  <Phone className="w-4 h-4 text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2 group-focus-within:text-red-500 transition-colors" />
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="Téléphone (+221 77 ...)"
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600/20 transition-all"
-                  />
-                </div>
-              )}
               <div className="relative group">
                 <LockIcon className="w-4 h-4 text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2 group-focus-within:text-red-500 transition-colors" />
                 <input
