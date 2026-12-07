@@ -11,9 +11,103 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
 const port = parseInt(process.env.PORT || '3000', 10);
 
-app.use(express.json());
+// ----------------------------------------------------------------------------
+// Sécurité : Videur (Bouncer), Piège à bots (Honeypot) & Limiteur de vitesse
+// ----------------------------------------------------------------------------
+const bannedIps = new Map<string, number>();
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+const getClientIp = (req: Request): string => {
+  const fwd = req.headers['x-forwarded-for'];
+  const raw = Array.isArray(fwd) ? fwd[0] : (fwd || req.ip || req.socket.remoteAddress || 'unknown');
+  return String(raw).split(',')[0].trim();
+};
+
+const createRateLimiter = (keyPrefix: string, maxRequests: number, windowMs: number) => {
+  return (req: Request, res: Response, next: () => void) => {
+    const ip = getClientIp(req);
+    const key = `${keyPrefix}:${ip}`;
+    const now = Date.now();
+    const bucket = rateBuckets.get(key);
+
+    if (!bucket || now > bucket.resetAt) {
+      rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+
+    if (bucket.count >= maxRequests) {
+      res.setHeader('Retry-After', String(Math.ceil((bucket.resetAt - now) / 1000)));
+      return res.status(429).json({
+        error: 'Trop de requêtes. Veuillez patienter avant de réessayer.',
+      });
+    }
+
+    bucket.count += 1;
+    return next();
+  };
+};
+
+// Nettoyage périodique mémoire (toutes les 10 min)
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, until] of bannedIps.entries()) {
+    if (now > until) bannedIps.delete(ip);
+  }
+  for (const [key, bucket] of rateBuckets.entries()) {
+    if (now > bucket.resetAt) rateBuckets.delete(key);
+  }
+}, 10 * 60 * 1000).unref();
+
+const MALICIOUS_UA_REGEX = /(httrack|webcopier|offline explorer|teleport|sitegrabber|sqlmap|nikto|nmap|masscan|gobuster|dirbuster|wfuzz|hydra|acunetix|nessus|zgrab|scrapy)/i;
+const SENSITIVE_PATH_REGEX = /(\/\.env|\/\.git|\/\.htaccess|\/\.DS_Store|\/package(-lock)?\.json|\/tsconfig\.json|\/server\.ts|\/supabase\/|\/wp-admin|\/wp-login|\/wp-content|\/phpmyadmin|\.(map|sql|bak|log|php)$)/i;
+const HONEYPOT_PATHS = new Set(['/trap-bot', '/admin-secret-backup', '/api/internal/dump', '/backup.sql', '/config.json']);
+
+// 1. En-têtes de sécurité anti-clonage / anti-iframe & Videur d'entrée
+app.use((req: Request, res: Response, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=(self)');
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+
+  const ip = getClientIp(req);
+  const bannedUntil = bannedIps.get(ip);
+  if (bannedUntil && Date.now() < bannedUntil) {
+    return res.status(403).send('Accès refusé.');
+  }
+
+  const ua = String(req.headers['user-agent'] || '');
+  if (MALICIOUS_UA_REGEX.test(ua)) {
+    bannedIps.set(ip, Date.now() + 24 * 60 * 60 * 1000);
+    return res.status(403).send('Accès refusé.');
+  }
+
+  const cleanPath = req.path.toLowerCase();
+  if (HONEYPOT_PATHS.has(cleanPath)) {
+    bannedIps.set(ip, Date.now() + 24 * 60 * 60 * 1000);
+    console.warn(`[HONEYPOT] IP bannie 24h: ${ip} -> ${cleanPath}`);
+    return res.status(403).send('Accès refusé.');
+  }
+
+  if (SENSITIVE_PATH_REGEX.test(cleanPath)) {
+    return res.status(404).send('Not found');
+  }
+
+  return next();
+});
+
+app.use(createRateLimiter('global', 120, 60 * 1000));
+app.use(express.json({ limit: '100kb' }));
+
+const otpSendLimiter = createRateLimiter('otp_send', 5, 15 * 60 * 1000);
+const otpVerifyLimiter = createRateLimiter('otp_verify', 10, 15 * 60 * 1000);
 
 // In-memory OTP storage with 10-minute expiration
 const otpStore = new Map<string, { code: string; expiresAt: number }>();
@@ -45,16 +139,12 @@ function getSpacemailTransporter() {
   });
 }
 
-// Check SMTP configuration status
+// Check SMTP configuration status (no internal host/port/user leak)
 app.get('/api/auth/smtp-status', (_req: Request, res: Response) => {
   const user = (process.env.SPACEMAIL_SMTP_USER || process.env.SPACESHIP_SMTP_USER)?.trim();
   const pass = (process.env.SPACEMAIL_SMTP_PASS || process.env.SPACESHIP_SMTP_PASS)?.trim();
-  const isConfigured = Boolean(user && pass);
   res.json({
-    configured: isConfigured,
-    host: process.env.SPACEMAIL_SMTP_HOST || process.env.SPACESHIP_SMTP_HOST || 'mail.spacemail.com',
-    port: process.env.SPACEMAIL_SMTP_PORT || process.env.SPACESHIP_SMTP_PORT || '465',
-    user: user ? `${user.slice(0, 3)}***` : null,
+    configured: Boolean(user && pass),
   });
 });
 
@@ -108,7 +198,7 @@ function buildPosOtpEmailHtml(code: string): string {
 }
 
 // Send verification code via Spacemail
-app.post('/api/auth/send-code', async (req: Request, res: Response) => {
+app.post('/api/auth/send-code', otpSendLimiter, async (req: Request, res: Response) => {
   const { email } = req.body;
   if (!email || typeof email !== 'string' || !email.includes('@')) {
     return res.status(400).json({ error: 'Adresse email invalide' });
@@ -143,7 +233,7 @@ app.post('/api/auth/send-code', async (req: Request, res: Response) => {
 });
 
 // Verify OTP code
-app.post('/api/auth/verify-code', (req: Request, res: Response) => {
+app.post('/api/auth/verify-code', otpVerifyLimiter, (req: Request, res: Response) => {
   const { email, code } = req.body;
   if (!email || !code) {
     return res.status(400).json({ error: 'Email et code requis' });
