@@ -18,7 +18,8 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT coalesce(
-    auth.uid() = '2d44778c-0d4f-47c3-966b-1d19b236b117'::uuid
+    (auth.jwt() -> 'app_metadata' ->> 'role') = 'super_admin'
+    OR auth.uid() = '2d44778c-0d4f-47c3-966b-1d19b236b117'::uuid
     OR (auth.jwt() ->> 'email') = 'deeloc2045@gmail.com',
     false
   );
@@ -389,3 +390,25 @@ BEGIN
   ALTER PUBLICATION supabase_realtime ADD TABLE public.paiements;
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
+
+-- ----------------------------------------------------------------------------
+-- Table `audit_logs` (Journal de sécurité & tentatives brute-force / honeypot)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.audit_logs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ip_address text,
+  event_type text NOT NULL,
+  details text,
+  email text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "audit_logs_admin_select" ON public.audit_logs;
+CREATE POLICY "audit_logs_admin_select" ON public.audit_logs
+  FOR SELECT USING (public.is_momel_admin());
+
+DROP POLICY IF EXISTS "audit_logs_insert_server" ON public.audit_logs;
+CREATE POLICY "audit_logs_insert_server" ON public.audit_logs
+  FOR INSERT WITH CHECK (true);
