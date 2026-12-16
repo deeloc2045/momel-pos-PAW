@@ -286,6 +286,39 @@ CREATE POLICY "boutiques_update_own_or_admin" ON public.boutiques
   FOR UPDATE USING (id = auth.uid() OR public.is_momel_admin())
   WITH CHECK (id = auth.uid() OR public.is_momel_admin());
 
+-- Empêcher l'auto-élévation de rôle ou auto-activation de licence côté client
+CREATE OR REPLACE FUNCTION public.protect_boutique_sensitive_columns()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT public.is_momel_admin() THEN
+    IF TG_OP = 'INSERT' THEN
+      NEW.role := 'commercant';
+      NEW.statut_licence := CASE WHEN NEW.plan_type = 'essai' THEN 'essai' ELSE 'en_attente_paiement' END;
+      NEW.active := (NEW.plan_type = 'essai');
+    ELSIF TG_OP = 'UPDATE' THEN
+      NEW.role := OLD.role;
+      NEW.statut_licence := OLD.statut_licence;
+      NEW.plan_type := OLD.plan_type;
+      NEW.plan_name := OLD.plan_name;
+      NEW.max_terminaux := OLD.max_terminaux;
+      NEW.date_expiration := OLD.date_expiration;
+      NEW.active := OLD.active;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_protect_boutique_sensitive_columns ON public.boutiques;
+CREATE TRIGGER trg_protect_boutique_sensitive_columns
+  BEFORE INSERT OR UPDATE ON public.boutiques
+  FOR EACH ROW
+  EXECUTE FUNCTION public.protect_boutique_sensitive_columns();
+
 -- Catégories
 DROP POLICY IF EXISTS "categories_boutique_isolation" ON public.categories;
 CREATE POLICY "categories_boutique_isolation" ON public.categories
